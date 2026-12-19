@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { BellOff, Heart, MessageSquare, Sparkles, UserPlus, type LucideIcon } from 'lucide-react'
+import { BellOff, Headset, ReceiptText, Sparkles, Star, UserPlus, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { AppHeader } from '@/components/app-header'
@@ -14,9 +14,10 @@ import { cn } from '@/lib/utils'
 
 const typeIcon: Record<Notification['type'], LucideIcon> = {
   connection: UserPlus,
-  message: MessageSquare,
-  like: Heart,
+  message: Headset,
   match: Sparkles,
+  deal: ReceiptText,
+  rating: Star,
   system: Sparkles,
 }
 
@@ -49,7 +50,7 @@ export default function NotificationsPage() {
         <EmptyState
           icon={<BellOff className="h-7 w-7" />}
           title="You're all caught up"
-          description="New connection requests, matches and messages will appear here."
+          description="New connection requests, matches, deals and messages will appear here."
         />
       ) : (
         <ul className="flex flex-col">
@@ -64,7 +65,7 @@ export default function NotificationsPage() {
                 transition={{ delay: i * 0.04 }}
               >
                 <Link
-                  href={n.type === 'message' ? '/network' : n.businessId ? `/business/${n.businessId}` : '/notifications'}
+                  href={n.href ?? (n.businessId ? `/business/${n.businessId}` : '/notifications')}
                   onClick={() =>
                     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))
                   }

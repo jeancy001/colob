@@ -1,18 +1,18 @@
 'use client'
 
-import { Bookmark, Heart, MessageCircle, Share2 } from 'lucide-react'
+import { Bookmark } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import type { Post } from '@/lib/types'
 import { getBusiness } from '@/lib/mock-data'
 import { BrandAvatar } from './brand-avatar'
 import { useToast } from './toast'
-import { VerifiedTick, formatCount } from './ui-bits'
+import { VerifiedTick } from './ui-bits'
 import { cn } from '@/lib/utils'
 
+/** Feed item. Like, comment and share are removed; only save remains. */
 export function PostCard({ post }: { post: Post }) {
   const business = getBusiness(post.businessId)
-  const [liked, setLiked] = useState(false)
   const [saved, setSaved] = useState(false)
   const toast = useToast()
   if (!business) return null
@@ -43,38 +43,20 @@ export function PostCard({ post }: { post: Post }) {
 
       <p className="mt-3 text-[14px] leading-relaxed text-card-foreground">{post.content}</p>
 
-      <div className="mt-3 flex items-center gap-1 border-t border-border pt-3 text-muted-foreground">
-        <button
-          onClick={() => setLiked((l) => !l)}
-          className={cn(
-            'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors',
-            liked ? 'text-primary' : 'hover:text-foreground',
-          )}
-        >
-          <Heart className={cn('h-[18px] w-[18px]', liked && 'fill-primary')} />
-          {formatCount(post.likes + (liked ? 1 : 0))}
-        </button>
-        <button className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:text-foreground">
-          <MessageCircle className="h-[18px] w-[18px]" />
-          {formatCount(post.comments)}
-        </button>
-        <button
-          onClick={() => toast('Post shared to your network')}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:text-foreground"
-        >
-          <Share2 className="h-[18px] w-[18px]" />
-        </button>
+      <div className="mt-3 flex items-center justify-end border-t border-border pt-3 text-muted-foreground">
         <button
           onClick={() => {
             setSaved((s) => !s)
             toast(saved ? 'Removed from saved' : 'Saved to your bookmarks', saved ? 'info' : 'success')
           }}
+          aria-label={saved ? 'Remove from saved' : 'Save'}
           className={cn(
-            'ml-auto rounded-lg px-2.5 py-1.5 transition-colors',
+            'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors',
             saved ? 'text-accent' : 'hover:text-foreground',
           )}
         >
           <Bookmark className={cn('h-[18px] w-[18px]', saved && 'fill-accent')} />
+          {saved ? 'Saved' : 'Save'}
         </button>
       </div>
     </article>

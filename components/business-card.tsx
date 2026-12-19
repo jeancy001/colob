@@ -1,10 +1,10 @@
-import { MapPin, Store } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import Link from 'next/link'
 import type { Business } from '@/lib/types'
 import { BrandAvatar } from './brand-avatar'
 import { ConnectButton } from './connect-button'
 import { TrustBadge } from './trust-score'
-import { TierBadge, VerifiedTick, formatCount } from './ui-bits'
+import { TypeBadge, VerifiedTick } from './ui-bits'
 
 export function BusinessCard({ business }: { business: Business }) {
   return (
@@ -20,18 +20,10 @@ export function BusinessCard({ business }: { business: Business }) {
             {business.verified ? <VerifiedTick /> : null}
           </div>
           <p className="truncate text-xs text-muted-foreground">{business.industry}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3" />
-              {business.city}, {business.country}
-            </span>
-            {business.category ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
-                <Store className="h-3 w-3" />
-                {business.category}
-              </span>
-            ) : null}
-          </div>
+          <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3" />
+            {business.city}, {business.country}
+          </span>
         </div>
         {typeof business.matchScore === 'number' ? (
           <div className="flex flex-col items-center rounded-xl bg-primary/10 px-2.5 py-1.5">
@@ -55,14 +47,12 @@ export function BusinessCard({ business }: { business: Business }) {
         </div>
       ) : null}
 
-      <div className="mt-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <TierBadge tier={business.tier} />
-          <span className="text-xs text-muted-foreground">
-            {formatCount(business.followers)} followers
-          </span>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <TypeBadge type={business.type} />
+          {business.secondaryType ? <TypeBadge type={business.secondaryType} secondary /> : null}
         </div>
-        <ConnectButton name={business.name} />
+        <ConnectButton id={business.id} name={business.name} />
       </div>
     </Link>
   )

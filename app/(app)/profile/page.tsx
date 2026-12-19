@@ -5,40 +5,60 @@ import {
   Bell,
   ChevronRight,
   CircleHelp,
-  Handshake,
-  Lightbulb,
+  ClipboardList,
+  LineChart,
   LogOut,
   MapPin,
   Pencil,
+  PhoneCall,
+  ReceiptText,
   Settings,
   Shield,
+  Sparkles,
+  Target,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { BrandAvatar } from '@/components/brand-avatar'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { LeadPreferenceSheet } from '@/components/lead-preference'
+import { RequestCallSheet } from '@/components/request-call'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { TierBadge, VerifiedTick, formatCount } from '@/components/ui-bits'
+import { TierBadge, TypeBadge, VerifiedTick, formatCount } from '@/components/ui-bits'
 import { useToast } from '@/components/toast'
-import { currentBusiness } from '@/lib/mock-data'
+import { currentBusiness, initialConnectedIds } from '@/lib/mock-data'
+import { useTrade } from '@/lib/store'
 
 const shortcuts = [
-  { href: '/dashboard', label: 'Business Dashboard', icon: BarChart3, hint: 'Analytics & leads' },
-  { href: '/ideas', label: 'Ideas Hub', icon: Lightbulb, hint: 'Collaborations' },
+  { href: '/dashboard', label: 'Business Dashboard', icon: BarChart3, hint: 'Deals, quality & leads' },
+  { href: '/deals', label: 'Deals & Transactions', icon: ReceiptText, hint: 'Full history' },
+  { href: '/need', label: 'Need Form', icon: ClipboardList, hint: 'Sell or buy' },
+  { href: '/insights', label: 'Market Insight', icon: LineChart, hint: 'Customized for you' },
 ]
 
-const settings = [
-  { label: 'Partnership preferences', icon: Handshake },
-  { label: 'Notifications', icon: Bell },
-  { label: 'Verification & trust', icon: Shield },
-  { label: 'Account settings', icon: Settings },
-  { label: 'Help & support', icon: CircleHelp },
-]
+const prefLabel = { buyers: 'Buyers', sellers: 'Sellers', both: 'Buyers & sellers' }
 
 export default function ProfilePage() {
   const b = currentBusiness
   const router = useRouter()
   const toast = useToast()
+  const { leadPreference, connectedIds } = useTrade()
+  const [prefOpen, setPrefOpen] = useState(false)
+  const [callOpen, setCallOpen] = useState(false)
+
+  const settings = [
+    {
+      label: 'Lead Preference',
+      icon: Target,
+      value: prefLabel[leadPreference],
+      onClick: () => setPrefOpen(true),
+    },
+    { label: 'Notifications', icon: Bell, onClick: () => router.push('/notifications') },
+    { label: 'Verification & trust', icon: Shield },
+    { label: 'Account settings', icon: Settings },
+    { label: 'Help & support', icon: CircleHelp, onClick: () => router.push('/messages/c1') },
+  ]
 
   return (
     <div className="min-h-full pb-8">
@@ -77,27 +97,23 @@ export default function ProfilePage() {
         </div>
         <p className="text-sm text-muted-foreground">{b.industry}</p>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3" /> {b.city}, {b.country}
+          <MapPin className="h-3 w-3" /> {b.address}, {b.country}
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <TypeBadge type={b.type} />
+          {b.secondaryType ? <TypeBadge type={b.secondaryType} secondary /> : null}
           <TierBadge tier={b.tier} />
-          {b.openToPartnership ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-              <Handshake className="h-3 w-3" /> Open to partnership
-            </span>
-          ) : null}
         </div>
 
         <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{b.tagline}</p>
 
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-3 text-center">
-          <div>
-            <p className="font-display text-lg font-bold">{formatCount(b.followers)}</p>
-            <p className="text-[11px] text-muted-foreground">Followers</p>
-          </div>
-          <div className="border-x border-border">
-            <p className="font-display text-lg font-bold">{formatCount(b.connections)}</p>
+        {/* Connections and founded date only — no followers */}
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-3 text-center">
+          <div className="border-r border-border">
+            <p className="font-display text-lg font-bold">
+              {formatCount(b.connections + connectedIds.length - initialConnectedIds.length)}
+            </p>
             <p className="text-[11px] text-muted-foreground">Connections</p>
           </div>
           <div>
@@ -122,34 +138,64 @@ export default function ProfilePage() {
           ))}
         </div>
 
+        {/* Request a call */}
+        <button
+          onClick={() => setCallOpen(true)}
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-left active:scale-[0.99]"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/20 text-accent">
+            <PhoneCall className="h-4.5 w-4.5" />
+          </span>
+          <div className="flex-1">
+            <p className="font-display text-sm font-semibold">Request a Call</p>
+            <p className="text-xs text-muted-foreground">Talk to the WGI research team</p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
+
         <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
           {settings.map((s, i) => (
             <button
               key={s.label}
-              onClick={() => toast(`${s.label} coming soon`, 'info')}
+              onClick={s.onClick ?? (() => toast(`${s.label} coming soon`, 'info'))}
               className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-secondary/40 ${
                 i !== settings.length - 1 ? 'border-b border-border' : ''
               }`}
             >
               <s.icon className="h-5 w-5 text-muted-foreground" />
               <span className="flex-1 text-sm font-medium">{s.label}</span>
+              {s.value ? <span className="text-xs text-muted-foreground">{s.value}</span> : null}
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
           ))}
         </div>
+
+        {/* Match — matched businesses for this profile */}
+        <Link
+          href="/ai-match"
+          className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-2xl bg-primary px-8 py-3.5 font-display text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 active:scale-95"
+        >
+          <Sparkles className="h-4 w-4" /> Match
+        </Link>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          See the {prefLabel[leadPreference].toLowerCase()} matched to you
+        </p>
 
         <button
           onClick={() => {
             toast('Signed out', 'info')
             setTimeout(() => router.push('/'), 600)
           }}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 py-3.5 text-sm font-semibold text-destructive active:scale-[0.99]"
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 py-3.5 text-sm font-semibold text-destructive active:scale-[0.99]"
         >
           <LogOut className="h-4 w-4" /> Sign out
         </button>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">KOLOB · v1.0 · Made for Africa</p>
+        <p className="mt-6 text-center text-xs text-muted-foreground">KOLOB · v1.1 · Made for Africa</p>
       </div>
+
+      <LeadPreferenceSheet open={prefOpen} onClose={() => setPrefOpen(false)} />
+      <RequestCallSheet open={callOpen} onClose={() => setCallOpen(false)} />
     </div>
   )
 }

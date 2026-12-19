@@ -1,6 +1,6 @@
 'use client'
 
-import { Compass, Home, MessageSquare, Sparkles, User } from 'lucide-react'
+import { Home, Map, MessageSquare, Sparkles, User } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion } from 'motion/react'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 const tabs = [
   { href: '/home', key: 'nav.home', icon: Home },
-  { href: '/discover', key: 'nav.discover', icon: Compass },
+  { href: '/map', key: 'nav.map', icon: Map },
   { href: '/network', key: 'nav.network', icon: MessageSquare },
   { href: '/profile', key: 'nav.profile', icon: User },
 ]
@@ -21,7 +21,7 @@ export function BottomNav() {
 
   return (
     <nav className="relative z-20 shrink-0 border-t border-border bg-card/90 backdrop-blur">
-      {/* Center AI Match action */}
+      {/* Center Match action: shows the buyers / sellers the AI matched to this business */}
       <Link
         href="/ai-match"
         aria-label={t('nav.match')}
@@ -40,7 +40,16 @@ export function BottomNav() {
             active={isActive(tab.href)}
           />
         ))}
-        <li className="w-14" aria-hidden="true" />
+        <li className="flex w-14 flex-col items-center justify-end" aria-hidden="true">
+          <span
+            className={cn(
+              'pb-1 text-[10px] font-medium',
+              isActive('/ai-match') ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
+            {t('nav.match')}
+          </span>
+        </li>
         {tabs.slice(2).map((tab) => (
           <NavItem
             key={tab.href}

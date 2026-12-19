@@ -1,217 +1,167 @@
 'use client'
 
-import { AnimatePresence, motion } from 'motion/react'
-import { Building2, Check, MapPin, Sparkles, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { motion } from 'motion/react'
+import { Check, ClipboardList, MapPin, Settings2, Sparkles, Users } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
 import { AppHeader } from '@/components/app-header'
 import { BrandAvatar } from '@/components/brand-avatar'
-import { CollaborationList } from '@/components/collaboration-list'
+import { ConnectButton } from '@/components/connect-button'
+import { LeadPreferenceSheet } from '@/components/lead-preference'
 import { TrustBadge } from '@/components/trust-score'
-import { EmptyState, TierBadge, VerifiedTick } from '@/components/ui-bits'
-import { useToast } from '@/components/toast'
-import { businesses } from '@/lib/mock-data'
-import { Handshake } from 'lucide-react'
+import { EmptyState, TypeBadge, VerifiedTick } from '@/components/ui-bits'
+import { matchesForPreference, type MatchResult } from '@/lib/matching'
+import { currentBusiness } from '@/lib/mock-data'
+import { useTrade } from '@/lib/store'
+import { cn } from '@/lib/utils'
 
-const reasons: Record<string, string[]> = {
-  b1: [
-    'Complements your cross-border logistics with payment rails',
-    'Active in 8 markets you are expanding into',
-    'Open to partnership and settlement integrations',
-  ],
-  b2: [
-    'Shared focus on underserved East African markets',
-    'Potential logistics partner for e-pharmacy delivery',
-    'Similar company stage and growth trajectory',
-  ],
-  b3: [
-    'Actively backing logistics and climate startups',
-    'Seed cohort open now — matches your funding stage',
-    'Strong network across your target regions',
-  ],
-  b4: [
-    'Needs cold-chain logistics in East Africa — your specialty',
-    'Established distribution you can plug into',
-    'Explicitly looking for logistics partners',
-  ],
-  b5: [
-    'Cross-border legal expertise for your expansion',
-    'Supports trade regulation and compliance',
-    'Advisory fit for market-entry contracts',
-  ],
-  b6: [
-    'Energy-cost savings for your warehouse network',
-    'Growing regional footprint in your corridors',
-    'Open to B2B financing partnerships',
-  ],
-}
+type Tab = 'buyers' | 'sellers'
 
 export default function MatchPage() {
-  const ranked = useMemo(
-    () => [...businesses].sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0)),
-    [],
-  )
-  const [index, setIndex] = useState(0)
-  const [saved, setSaved] = useState(0)
-  const toast = useToast()
-
-  const current = ranked[index]
-
-  function advance(pass: boolean, name: string) {
-    if (pass) {
-      setSaved((s) => s + 1)
-      toast(`Saved ${name} to your matches`)
-    } else {
-      toast('Skipped', 'info')
-    }
-    setIndex((i) => i + 1)
-  }
+  const { leadPreference, connectedIds, needs } = useTrade()
+  const { buyers, sellers } = matchesForPreference(leadPreference, connectedIds)
+  const [tab, setTab] = useState<Tab>(leadPreference === 'sellers' ? 'sellers' : 'buyers')
+  const [prefOpen, setPrefOpen] = useState(false)
+  const activeTab: Tab =
+    leadPreference === 'both' ? tab : leadPreference === 'sellers' ? 'sellers' : 'buyers'
+  const list = activeTab === 'buyers' ? buyers : sellers
+  const latestNeed = needs[0]
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col pb-8">
       <AppHeader
-        title="AI Match"
-        subtitle="Curated partners for your goals"
+        title="Match"
+        subtitle="Businesses the AI matched to you"
         right={
-          <span className="flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> {saved} saved
-          </span>
+          <button
+            onClick={() => setPrefOpen(true)}
+            aria-label="Lead preference"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-xs font-semibold active:scale-95"
+          >
+            <Settings2 className="h-4 w-4" /> Leads
+          </button>
         }
       />
 
-      <div className="relative flex flex-1 flex-col px-4 pb-6 pt-4">
-        {current ? (
-          <>
-            <p className="mb-4 text-center text-[13px] text-muted-foreground">
-              Based on your profile as a logistics company expanding across East Africa
-            </p>
-            <div className="relative flex-1">
-              <AnimatePresence>
-                <motion.div
-                  key={current.id}
-                  initial={{ opacity: 0, scale: 0.94, y: 24 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, x: -40 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-                  className="flex flex-col overflow-hidden rounded-3xl border border-border bg-card"
-                >
-                  <div className="relative flex flex-col items-center bg-gradient-to-b from-primary/15 to-transparent px-6 pb-5 pt-8">
-                    <span className="absolute right-4 top-4 flex flex-col items-center rounded-2xl bg-primary px-3 py-1.5 text-primary-foreground">
-                      <span className="font-display text-lg font-bold leading-none">
-                        {current.matchScore}%
-                      </span>
-                      <span className="text-[9px] font-semibold uppercase tracking-wide">
-                        match
-                      </span>
-                    </span>
-                    <BrandAvatar
-                      name={current.name}
-                      seed={current.id}
-                      className="h-20 w-20 text-2xl"
-                    />
-                    <div className="mt-3 flex items-center gap-1">
-                      <h2 className="font-display text-xl font-bold">{current.name}</h2>
-                      {current.verified ? <VerifiedTick className="h-5 w-5" /> : null}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{current.industry}</p>
-                    <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3" /> {current.city}, {current.country}
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                      <TierBadge tier={current.tier} />
-                      {current.category ? (
-                        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                          {current.category}
-                        </span>
-                      ) : null}
-                    </div>
-                    {current.trust ? (
-                      <div className="mt-3 w-full">
-                        <TrustBadge score={current.trust.score} />
-                      </div>
-                    ) : null}
-                  </div>
+      <div className="px-4 pt-4">
+        <div className="rounded-2xl border border-primary/30 bg-primary/10 p-3.5 text-[13px] leading-snug">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> How you were matched
+          </p>
+          <p className="mt-1 text-foreground">
+            {latestNeed
+              ? `Your latest need: ${latestNeed.direction} ${latestNeed.quantity} ${latestNeed.unit} of ${latestNeed.product.toLowerCase()}.`
+              : `You sell ${currentBusiness.sells.join(', ').toLowerCase()} and buy ${currentBusiness.buys.join(', ').toLowerCase()}.`}{' '}
+            Your connections are ranked first.
+          </p>
+        </div>
 
-                  <div className="px-6 pb-6">
-                    <p className="text-center text-[13px] leading-relaxed text-foreground">
-                      {current.tagline}
-                    </p>
-
-                    <div className="mt-5 rounded-2xl bg-secondary/50 p-4">
-                      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-                        <Sparkles className="h-3.5 w-3.5" /> Why KOLOB matched you
-                      </h3>
-                      <ul className="space-y-2">
-                        {(reasons[current.id] ?? []).map((r) => (
-                          <li key={r} className="flex items-start gap-2 text-[13px] leading-snug">
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span>{r}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {current.collaboration && current.collaboration.length > 0 ? (
-                      <div className="mt-4">
-                        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
-                          <Handshake className="h-3.5 w-3.5" /> Ways to collaborate
-                        </h3>
-                        <CollaborationList items={current.collaboration.slice(0, 2)} />
-                      </div>
-                    ) : null}
-
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {current.services.slice(0, 4).map((s) => (
-                        <span
-                          key={s}
-                          className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground"
-                        >
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <div className="mt-5 flex items-center justify-center gap-5">
+        {leadPreference === 'both' ? (
+          <div className="mt-3 grid grid-cols-2 rounded-xl border border-border bg-card p-0.5">
+            {(
+              [
+                ['buyers', `Buyers (${buyers.length})`],
+                ['sellers', `Sellers (${sellers.length})`],
+              ] as [Tab, string][]
+            ).map(([key, label]) => (
               <button
-                onClick={() => advance(false, current.name)}
-                aria-label="Skip"
-                className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card text-muted-foreground active:scale-90"
+                key={key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  'rounded-[10px] py-2 text-[13px] font-semibold transition-colors',
+                  activeTab === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
+                )}
               >
-                <X className="h-6 w-6" />
+                {label}
               </button>
-              <button
-                onClick={() => advance(true, current.name)}
-                aria-label="Save match"
-                className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-90"
-              >
-                <Check className="h-7 w-7" />
-              </button>
-            </div>
-          </>
+            ))}
+          </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center">
+          <p className="mt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {list.length} matched {activeTab}
+          </p>
+        )}
+
+        <div className="mt-3 space-y-3">
+          {list.length === 0 ? (
             <EmptyState
-              icon={<Building2 className="h-7 w-7" />}
-              title="You are all caught up"
-              description="We will surface new matches as businesses join and your goals evolve."
+              icon={<Users className="h-7 w-7" />}
+              title={`No matched ${activeTab} yet`}
+              description="Submit a need and the AI will find who can trade with you."
               action={
-                <button
-                  onClick={() => {
-                    setIndex(0)
-                    setSaved(0)
-                  }}
-                  className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground active:scale-95"
+                <Link
+                  href="/need"
+                  className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
                 >
-                  Review again
-                </button>
+                  Fill a need form
+                </Link>
               }
             />
-          </div>
-        )}
+          ) : (
+            list.map((m, i) => <MatchCard key={m.business.id} match={m} index={i} />)
+          )}
+        </div>
+
+        <Link
+          href="/need"
+          className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/40 py-3 text-sm font-semibold text-primary"
+        >
+          <ClipboardList className="h-4 w-4" /> Submit a new need
+        </Link>
       </div>
+
+      <LeadPreferenceSheet open={prefOpen} onClose={() => setPrefOpen(false)} />
     </div>
+  )
+}
+
+function MatchCard({ match: m, index }: { match: MatchResult; index: number }) {
+  const b = m.business
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.05 }}
+      className="rounded-2xl border border-border bg-card p-4"
+    >
+      <Link href={`/business/${b.id}`} className="flex items-start gap-3">
+        <BrandAvatar name={b.name} seed={b.id} className="h-12 w-12" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
+            <h3 className="truncate font-display text-[15px] font-semibold">{b.name}</h3>
+            {b.verified ? <VerifiedTick /> : null}
+          </div>
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3" /> {b.city}, {b.country}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <TypeBadge type={b.type} />
+            {m.connected ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                <Users className="h-3 w-3" /> Connection
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <span className="flex flex-col items-center rounded-2xl bg-primary px-2.5 py-1.5 text-primary-foreground">
+          <span className="font-display text-base font-bold leading-none">{m.score}%</span>
+          <span className="text-[9px] font-semibold uppercase tracking-wide">match</span>
+        </span>
+      </Link>
+
+      <ul className="mt-3 space-y-1.5 rounded-xl bg-secondary/50 p-3">
+        {m.reasons.map((r) => (
+          <li key={r} className="flex items-start gap-2 text-[13px] leading-snug">
+            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>{r}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        {b.trust ? <TrustBadge score={b.trust.score} /> : <span />}
+        <ConnectButton id={b.id} name={b.name} />
+      </div>
+    </motion.article>
   )
 }

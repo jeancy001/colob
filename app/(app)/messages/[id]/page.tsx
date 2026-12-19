@@ -1,19 +1,16 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { Paperclip, Send } from 'lucide-react'
+import { Headset, Paperclip, Send } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { AppHeader } from '@/components/app-header'
-import { BrandAvatar } from '@/components/brand-avatar'
-import { VerifiedTick } from '@/components/ui-bits'
-import { conversations, getBusiness, messagesByConversation } from '@/lib/mock-data'
+import { conversations, messagesByConversation } from '@/lib/mock-data'
 import type { Message } from '@/lib/types'
 
 export default function ChatPage() {
   const params = useParams<{ id: string }>()
   const conversation = conversations.find((c) => c.id === params.id)
-  const business = conversation ? getBusiness(conversation.businessId) : undefined
 
   const [messages, setMessages] = useState<Message[]>(
     () => messagesByConversation[params.id] ?? [],
@@ -34,7 +31,7 @@ export default function ChatPage() {
         {
           id: `r-${Date.now()}`,
           fromMe: false,
-          text: 'Thanks for the note — let me loop in my team and get back to you shortly.',
+          text: 'Thanks for your message. A WGI team member is looking into it and will reply shortly.',
           time: now,
         },
       ])
@@ -42,7 +39,7 @@ export default function ChatPage() {
     }, 1400)
   }
 
-  if (!business) {
+  if (!conversation) {
     return <AppHeader title="Conversation" back />
   }
 
@@ -50,16 +47,14 @@ export default function ChatPage() {
     <div className="flex min-h-full flex-col">
       <AppHeader
         back
-        title={business.name}
-        subtitle={conversation?.online ? 'Active now' : 'Offline'}
-        right={
-          <BrandAvatar name={business.name} seed={business.id} className="h-9 w-9 text-xs" />
-        }
+        title={conversation.agentName}
+        subtitle={conversation.online ? `${conversation.agentRole} · online` : conversation.agentRole}
+        right={<AgentAvatar className="h-9 w-9" />}
       />
 
       <div className="flex-1 space-y-3 px-4 py-4">
         <div className="mx-auto w-fit rounded-full bg-secondary px-3 py-1 text-[11px] text-muted-foreground">
-          You connected with {business.name}
+          Messages on KOLOB are with the WGI team only
         </div>
         {messages.map((m) => (
           <motion.div
@@ -69,11 +64,7 @@ export default function ChatPage() {
             className={`flex ${m.fromMe ? 'justify-end' : 'items-end gap-2'}`}
           >
             {!m.fromMe ? (
-              <BrandAvatar
-                name={business.name}
-                seed={business.id}
-                className="h-7 w-7 text-[10px]"
-              />
+              <AgentAvatar className="h-7 w-7" />
             ) : null}
             <div
               className={`max-w-[76%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
@@ -109,7 +100,7 @@ export default function ChatPage() {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) send()
           }}
-          placeholder="Write a message…"
+          placeholder="Message WGI…"
           className="flex-1 rounded-full border border-border bg-card px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
         />
         <button
@@ -122,5 +113,16 @@ export default function ChatPage() {
         </button>
       </div>
     </div>
+  )
+}
+
+function AgentAvatar({ className }: { className?: string }) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground ${className ?? ''}`}
+      aria-hidden="true"
+    >
+      <Headset className="h-1/2 w-1/2" />
+    </span>
   )
 }

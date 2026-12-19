@@ -1,11 +1,13 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { ArrowLeft, Building2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
+import { ArrowLeft, Building2, Check, Eye, EyeOff, Loader2, Lock, Mail, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { KolobMark } from './kolob-logo'
+import { africanCountries } from '@/lib/mock-data'
+import { tradeTypes, type TradeType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const tiers = ['Small Business', 'Growing Startup', 'Large Enterprise', 'Institution'] as const
@@ -16,6 +18,9 @@ export function AuthScreen({ mode }: { mode: 'signin' | 'signup' }) {
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [tier, setTier] = useState<(typeof tiers)[number]>('Growing Startup')
+  const [mainType, setMainType] = useState<TradeType>('Vendor / Trader')
+  const [alsoOther, setAlsoOther] = useState(false)
+  const otherType = tradeTypes.find((t) => t !== mainType)!
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -45,8 +50,8 @@ export function AuthScreen({ mode }: { mode: 'signin' | 'signup' }) {
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {isSignup
-            ? 'Join the ecosystem connecting businesses across Africa.'
-            : 'Sign in to continue growing your network.'}
+            ? 'Join the trade platform connecting businesses across Africa.'
+            : 'Sign in to continue growing your trade.'}
         </p>
       </motion.div>
 
@@ -93,7 +98,94 @@ export function AuthScreen({ mode }: { mode: 'signin' | 'signup' }) {
         {isSignup ? (
           <div>
             <label className="mb-1.5 block text-[13px] font-medium text-muted-foreground">
-              Business category
+              Main business type
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {tradeTypes.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setMainType(t)
+                    setAlsoOther(false)
+                  }}
+                  className={cn(
+                    'rounded-xl border px-3 py-2.5 text-[13px] font-medium transition-colors',
+                    mainType === t
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-muted-foreground',
+                  )}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setAlsoOther((v) => !v)}
+              className="mt-2 flex w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-[13px]"
+            >
+              <span
+                className={cn(
+                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border',
+                  alsoOther ? 'border-primary bg-primary text-primary-foreground' : 'border-border',
+                )}
+              >
+                {alsoOther ? <Check className="h-3.5 w-3.5" /> : null}
+              </span>
+              <span>
+                Second type (optional): we are also a <b>{otherType}</b>
+              </span>
+            </button>
+            <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+              Vendors and traders are the same type. Farmers and producers usually join as a
+              Vendor / Trader. The AI matches you on your needs, not on type alone.
+            </p>
+          </div>
+        ) : null}
+
+        {isSignup ? (
+          <div>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted-foreground">
+              Business location <span className="text-destructive">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                required
+                defaultValue=""
+                className="rounded-2xl border border-border bg-card px-3 py-3.5 text-sm outline-none focus:border-primary"
+              >
+                <option value="" disabled>
+                  Country
+                </option>
+                {africanCountries.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+              <input
+                required
+                placeholder="City"
+                className="rounded-2xl border border-border bg-card px-3.5 py-3.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 focus-within:border-primary">
+              <MapPin className="h-4.5 w-4.5 text-muted-foreground" />
+              <input
+                required
+                placeholder="Street address"
+                className="flex-1 bg-transparent py-3.5 text-sm outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+              Enter your correct address. It places your business on the KOLOB map.
+            </p>
+          </div>
+        ) : null}
+
+        {isSignup ? (
+          <div>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted-foreground">
+              Business size
             </label>
             <div className="grid grid-cols-2 gap-2">
               {tiers.map((t) => (

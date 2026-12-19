@@ -12,18 +12,18 @@ import { cn } from '@/lib/utils'
 const slides = [
   {
     image: '/onboarding/connect.png',
-    title: 'Connect beyond borders',
-    body: 'Discover and connect with verified businesses, institutions and investors across Africa and global markets.',
+    title: 'Trade beyond borders',
+    body: 'Buy and sell with verified vendors, traders and distributors across Africa.',
   },
   {
     image: '/onboarding/ai.png',
-    title: 'AI-powered matchmaking',
-    body: 'Our intelligence engine surfaces the right partners, suppliers and investors for your goals — automatically.',
+    title: 'AI matches your needs',
+    body: 'Tell us what you want to sell or buy. The AI finds the right buyers and sellers for you — no searching.',
   },
   {
     image: '/onboarding/grow.png',
-    title: 'Grow with the ecosystem',
-    body: 'Showcase your business, request partnerships and unlock cross-border opportunities that scale you faster.',
+    title: 'Grow your trade',
+    body: 'Track every deal, payment and quality rating, and get market insight made for your business.',
   },
 ]
 

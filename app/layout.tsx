@@ -18,9 +18,9 @@ const clash = Space_Grotesk({
 })
 
 export const metadata: Metadata = {
-  title: 'KOLOB — Business Ecosystem for Africa',
+  title: 'KOLOB — Trade Platform for Africa',
   description:
-    'KOLOB connects businesses across Africa and global markets through AI-powered matching, collaboration, trusted vendors and distributors, and multilingual access.',
+    'KOLOB is a trade platform for Africa: AI matches vendors, traders and distributors on what they need to buy and sell, with deal tracking, logistics recommendations and multilingual access.',
   generator: 'v0.app',
 }
 
